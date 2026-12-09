@@ -6,6 +6,7 @@ const { DEFAULT_PATHS, ROLLING_FIVE_HOUR_WINDOW, DEFAULT_LIVE_REFRESH_INTERVAL_S
 const { getAnthropicSharedPaths, getOpenAISharedPaths } = require("./anthropicSharedState");
 const { loadHistory } = require("./historyRepository");
 const { loadLiveUsage } = require("./liveUsage");
+const { loadUsageLimits } = require("./usageLimits");
 
 const DEFAULT_DATABASE_PATH_SETTING = "~/.local/share/opencode/opencode.db";
 
@@ -23,6 +24,7 @@ class DashboardService {
       rollingFiveHourHistory: null,
       weeklyHistory: null,
       estimatedSevenHour: null,
+      usageLimits: null,
       live: { providers: [], diagnostics: [], refreshedAt: 0 },
       diagnostics: [],
       refreshedAt: 0,
@@ -124,6 +126,7 @@ class DashboardService {
     let rollingFiveHourHistory = null;
     let weeklyHistory = null;
     let estimatedSevenHour = null;
+    let usageLimits = null;
     let live = { providers: [], diagnostics: [], refreshedAt: 0 };
 
     try {
@@ -178,6 +181,8 @@ class DashboardService {
       diagnostics.push(`Live usage unavailable: ${toMessage(error)}`);
     }
 
+    usageLimits = await loadUsageLimits();
+
     this.snapshot = {
       reason,
       historyWindow: config.historyWindow,
@@ -187,6 +192,7 @@ class DashboardService {
       rollingFiveHourHistory,
       weeklyHistory,
       estimatedSevenHour,
+      usageLimits,
       live,
       diagnostics: diagnostics.concat(live.diagnostics || []),
       refreshedAt: Date.now(),
