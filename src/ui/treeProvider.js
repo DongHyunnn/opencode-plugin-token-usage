@@ -25,6 +25,7 @@ class DashboardTreeProvider {
     const snapshot = this.service.getSnapshot();
     if (!element) {
       return [
+        ...(this.service.refreshing ? [buildSection("Loading…", "loading-card")] : []),
         buildSection("Live Rate Limits", "rate-limit-card"),
         buildSection("Live Billing", "billing-card"),
         buildSection("Monthly Billing", "monthly-billing-card"),

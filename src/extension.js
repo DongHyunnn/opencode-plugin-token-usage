@@ -17,8 +17,11 @@ async function activate(context) {
   context.subscriptions.push(service, treeView, statusBar);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("opencodeTokenUsage.refresh", async () => {
-      await service.refresh("command");
+    vscode.commands.registerCommand("opencodeTokenUsage.refresh", () => {
+      return vscode.window.withProgress(
+        { location: { viewId: "opencodeTokenUsage.dashboard" }, title: "OTU: refreshing usage" },
+        () => service.refresh("command"),
+      );
     }),
     vscode.commands.registerCommand("opencodeTokenUsage.selectWindow", async () => {
       const picks = Object.values(WINDOW_OPTIONS).map((window) => ({
@@ -37,7 +40,10 @@ async function activate(context) {
     vscode.commands.registerCommand("opencodeTokenUsage.openDashboard", async () => {
       await vscode.commands.executeCommand("workbench.view.extension.opencodeTokenUsage");
       if (treeView.visible) {
-        await service.refresh("open-dashboard");
+        await vscode.window.withProgress(
+          { location: { viewId: "opencodeTokenUsage.dashboard" }, title: "OTU: refreshing usage" },
+          () => service.refresh("open-dashboard"),
+        );
       }
     }),
     vscode.commands.registerCommand("opencodeTokenUsage.installTrackingPlugin", async () => {
