@@ -1,6 +1,7 @@
 const vscode = require("vscode");
 const { DashboardService } = require("./lib/dashboardService");
 const { DashboardTreeProvider } = require("./ui/treeProvider");
+const { DashboardWebviewProvider } = require("./ui/dashboardWebview");
 const { StatusBarController } = require("./ui/statusBar");
 const { WINDOW_OPTIONS } = require("./constants");
 const { installTrackingPlugin } = require("./lib/pluginInstall");
@@ -12,9 +13,15 @@ async function activate(context) {
     treeDataProvider: treeProvider,
     showCollapseAll: false,
   });
+  const webviewProvider = new DashboardWebviewProvider(service);
   const statusBar = new StatusBarController(service);
 
-  context.subscriptions.push(service, treeView, statusBar);
+  context.subscriptions.push(
+    service,
+    treeView,
+    statusBar,
+    vscode.window.registerWebviewViewProvider("opencodeTokenUsage.webview", webviewProvider),
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand("opencodeTokenUsage.refresh", () => {

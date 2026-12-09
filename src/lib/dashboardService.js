@@ -21,6 +21,7 @@ class DashboardService {
       history: null,
       monthlyHistory: null,
       rollingFiveHourHistory: null,
+      weeklyHistory: null,
       estimatedSevenHour: null,
       live: { providers: [], diagnostics: [], refreshedAt: 0 },
       diagnostics: [],
@@ -121,6 +122,7 @@ class DashboardService {
     let history = null;
     let monthlyHistory = null;
     let rollingFiveHourHistory = null;
+    let weeklyHistory = null;
     let estimatedSevenHour = null;
     let live = { providers: [], diagnostics: [], refreshedAt: 0 };
 
@@ -140,6 +142,12 @@ class DashboardService {
       monthlyHistory = await loadHistory(config.databasePath, "30d");
     } catch (error) {
       diagnostics.push(`Monthly history unavailable: ${toMessage(error)}`);
+    }
+
+    try {
+      weeklyHistory = await loadHistory(config.databasePath, "7d");
+    } catch (error) {
+      diagnostics.push(`Weekly history unavailable: ${toMessage(error)}`);
     }
 
     if (config.showEstimated7h) {
@@ -177,6 +185,7 @@ class DashboardService {
       history,
       monthlyHistory,
       rollingFiveHourHistory,
+      weeklyHistory,
       estimatedSevenHour,
       live,
       diagnostics: diagnostics.concat(live.diagnostics || []),

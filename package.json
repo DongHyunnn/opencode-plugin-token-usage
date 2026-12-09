@@ -60,6 +60,11 @@
         {
           "id": "opencodeTokenUsage.dashboard",
           "name": "Dashboard"
+        },
+        {
+          "id": "opencodeTokenUsage.webview",
+          "name": "Usage",
+          "type": "webview"
         }
       ]
     },
@@ -67,17 +72,17 @@
       "view/title": [
         {
           "command": "opencodeTokenUsage.refresh",
-          "when": "view == opencodeTokenUsage.dashboard",
+          "when": "view == opencodeTokenUsage.dashboard || view == opencodeTokenUsage.webview",
           "group": "navigation"
         },
         {
           "command": "opencodeTokenUsage.selectWindow",
-          "when": "view == opencodeTokenUsage.dashboard",
+          "when": "view == opencodeTokenUsage.dashboard || view == opencodeTokenUsage.webview",
           "group": "navigation"
         },
         {
           "command": "opencodeTokenUsage.installTrackingPlugin",
-          "when": "view == opencodeTokenUsage.dashboard",
+          "when": "view == opencodeTokenUsage.dashboard || view == opencodeTokenUsage.webview",
           "group": "navigation"
         }
       ]
