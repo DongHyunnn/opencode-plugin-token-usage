@@ -12,8 +12,15 @@ async function loadUsageLimits(dependencies = {}) {
   const fetchFn = dependencies.fetch || fetch;
   try {
     const file = dependencies.serviceFile || path.join(os.homedir(), ".local", "state", "opencode", "service.json");
-    const registration = JSON.parse(await fsApi.readFile(file, "utf8"));
-    if (typeof registration.url !== "string" || typeof registration.password !== "string") return null;
+    let registration;
+    try {
+      registration = JSON.parse(await fsApi.readFile(file, "utf8"));
+    } catch {
+      return { limits: null, reason: "OpenCode service not registered (no service.json)" };
+    }
+    if (typeof registration.url !== "string" || typeof registration.password !== "string") {
+      return { limits: null, reason: "OpenCode service registration incomplete" };
+    }
 
     const response = await fetchFn(new URL("/api/experimental/usage/limits", registration.url), {
       headers: {
@@ -21,20 +28,27 @@ async function loadUsageLimits(dependencies = {}) {
       },
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      return { limits: null, reason: `usage limits endpoint returned ${response.status}` };
+    }
     const payload = await response.json();
     const go = payload?.data?.go;
-    if (!go || typeof go !== "object") return null;
+    if (!go || typeof go !== "object") {
+      return { limits: null, reason: "usage limits response has no provider windows" };
+    }
     return {
-      workspace: payload?.data?.workspace?.name ?? null,
-      usageURL: payload?.data?.workspace?.usageURL ?? null,
-      rolling: normalizeWindow(go.rolling),
-      weekly: normalizeWindow(go.weekly),
-      monthly: normalizeWindow(go.monthly),
-      fetchedAt: Date.now(),
+      limits: {
+        workspace: payload?.data?.workspace?.name ?? null,
+        usageURL: payload?.data?.workspace?.usageURL ?? null,
+        rolling: normalizeWindow(go.rolling),
+        weekly: normalizeWindow(go.weekly),
+        monthly: normalizeWindow(go.monthly),
+        fetchedAt: Date.now(),
+      },
+      reason: null,
     };
-  } catch {
-    return null;
+  } catch (error) {
+    return { limits: null, reason: `usage limits fetch failed: ${error instanceof Error ? error.message : String(error)}` };
   }
 }
 

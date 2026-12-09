@@ -185,7 +185,11 @@ class DashboardService {
       diagnostics.push(`Live usage unavailable: ${toMessage(error)}`);
     }
 
-    usageLimits = await loadUsageLimits();
+    const limitsResult = await loadUsageLimits();
+    usageLimits = limitsResult.limits;
+    if (!usageLimits && limitsResult.reason) {
+      diagnostics.push(`OpenCode usage limits unavailable: ${limitsResult.reason}`);
+    }
 
     this.snapshot = {
       reason,
