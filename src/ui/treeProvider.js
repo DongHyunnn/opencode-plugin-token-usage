@@ -25,7 +25,9 @@ class DashboardTreeProvider {
     const snapshot = this.service.getSnapshot();
     if (!element) {
       return [
-        ...(this.service.refreshing ? [buildSection("Loading…", "loading-card")] : []),
+        // Only manual refreshes get the Loading row; background interval and
+        // file-watch refreshes are constant and would just flicker the tree.
+        ...(!element && this.service.refreshing && ["command", "open-dashboard", "manual"].includes(this.service.lastRefreshReason) ? [buildSection("Loading…", "loading-card")] : []),
         buildSection("Live Rate Limits", "rate-limit-card"),
         buildSection("Live Billing", "billing-card"),
         buildSection("Monthly Billing", "monthly-billing-card"),

@@ -108,6 +108,7 @@ function shellHtml(webview) {
   <div id="app"><div class="empty">Waiting for first refresh…</div></div>
   <script>
     const vscode = acquireVsCodeApi();
+    let lastSignature = null;
     document.addEventListener("click", (event) => {
       const link = event.target.closest && event.target.closest("a.link[data-url]");
       if (link) {
@@ -117,9 +118,33 @@ function shellHtml(webview) {
     });
     window.addEventListener("message", (event) => {
       if (event.data && event.data.type === "snapshot") {
-        document.getElementById("app").innerHTML = render(event.data);
+        const signature = sig(event.data);
+        if (signature === lastSignature) return; // background refresh, nothing visible changed
+        lastSignature = signature;
+        const app = document.getElementById("app");
+        const scroll = document.documentElement.scrollTop || document.body.scrollTop || 0;
+        app.innerHTML = render(event.data);
+        document.documentElement.scrollTop = document.body.scrollTop = scroll;
       }
     });
+    // Signature of exactly what the view displays, ignoring volatile fields
+    // (refreshedAt/fetchedAt) so constant background refreshes don't repaint.
+    function sig(data) {
+      const s = data.snapshot || {};
+      const short = (h) => ({
+        t: h ? h.totalTokens : 0,
+        m: h ? h.totalMessages : 0,
+        p: h ? h.providers.map((x) => [x.provider, x.totalTokens, x.messageCount]) : [],
+      });
+      const l = s.usageLimits;
+      return JSON.stringify([
+        data.refreshing,
+        l ? [l.workspace, l.usageURL,
+          [l.rolling, l.weekly, l.monthly].map((w) => w ? [w.percent, w.resetsAt, w.limited] : 0)] : null,
+        short(s.monthlyHistory), short(s.rollingFiveHourHistory), short(s.weeklyHistory),
+        s.diagnostics || [],
+      ]);
+    }
     function esc(value) {
       return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",

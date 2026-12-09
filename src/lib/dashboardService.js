@@ -101,14 +101,18 @@ class DashboardService {
   }
 
   async refresh(reason = "manual") {
-    // Exposed so the tree can show a "Loading…" row while a refresh runs.
+    // Exposed so the tree/webview can show progress while a refresh runs.
+    // Background refreshes (interval, file-watch) don't notify on the flag —
+    // they run constantly and would just churn the UI.
+    const manual = ["command", "open-dashboard", "manual"].includes(reason);
     this.refreshing = true;
-    this.notifyListeners();
+    this.lastRefreshReason = reason;
+    if (manual) this.notifyListeners();
     try {
       return await this.refreshNow(reason);
     } finally {
       this.refreshing = false;
-      this.notifyListeners();
+      if (manual) this.notifyListeners();
     }
   }
 

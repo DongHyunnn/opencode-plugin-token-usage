@@ -47,10 +47,10 @@
       }
     ],
     "viewsContainers": {
-      "panel": [
+      "activitybar": [
         {
           "id": "opencodeTokenUsage",
-          "title": "OTU",
+          "title": "OpenCode Usage",
           "icon": "media/activity.svg"
         }
       ]
