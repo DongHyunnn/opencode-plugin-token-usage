@@ -6,6 +6,7 @@ const { DEFAULT_PATHS, ROLLING_FIVE_HOUR_WINDOW, DEFAULT_LIVE_REFRESH_INTERVAL_S
 const { getAnthropicSharedPaths, getOpenAISharedPaths } = require("./anthropicSharedState");
 const { loadHistory } = require("./historyRepository");
 const { loadLiveUsage } = require("./liveUsage");
+const { loadUsageLimits } = require("./usageLimits");
 
 const DEFAULT_DATABASE_PATH_SETTING = "~/.local/share/opencode/opencode.db";
 
@@ -14,13 +15,16 @@ class DashboardService {
     this.context = context;
     this.listeners = new Set();
     this.disposables = [];
+    this.refreshing = false;
     this.liveState = {};
     this.snapshot = {
       historyWindow: "24h",
       history: null,
       monthlyHistory: null,
       rollingFiveHourHistory: null,
+      weeklyHistory: null,
       estimatedSevenHour: null,
+      usageLimits: null,
       live: { providers: [], diagnostics: [], refreshedAt: 0 },
       diagnostics: [],
       refreshedAt: 0,
@@ -97,12 +101,36 @@ class DashboardService {
   }
 
   async refresh(reason = "manual") {
+    // Exposed so the tree/webview can show progress while a refresh runs.
+    // Background refreshes (interval, file-watch) don't notify on the flag —
+    // they run constantly and would just churn the UI.
+    const manual = ["command", "open-dashboard", "manual"].includes(reason);
+    this.refreshing = true;
+    this.lastRefreshReason = reason;
+    if (manual) this.notifyListeners();
+    try {
+      return await this.refreshNow(reason);
+    } finally {
+      this.refreshing = false;
+      if (manual) this.notifyListeners();
+    }
+  }
+
+  notifyListeners() {
+    for (const listener of this.listeners) {
+      listener(this.snapshot);
+    }
+  }
+
+  async refreshNow(reason = "manual") {
     const config = this.getConfiguration();
     const diagnostics = [];
     let history = null;
     let monthlyHistory = null;
     let rollingFiveHourHistory = null;
+    let weeklyHistory = null;
     let estimatedSevenHour = null;
+    let usageLimits = null;
     let live = { providers: [], diagnostics: [], refreshedAt: 0 };
 
     try {
@@ -121,6 +149,12 @@ class DashboardService {
       monthlyHistory = await loadHistory(config.databasePath, "30d");
     } catch (error) {
       diagnostics.push(`Monthly history unavailable: ${toMessage(error)}`);
+    }
+
+    try {
+      weeklyHistory = await loadHistory(config.databasePath, "7d");
+    } catch (error) {
+      diagnostics.push(`Weekly history unavailable: ${toMessage(error)}`);
     }
 
     if (config.showEstimated7h) {
@@ -151,6 +185,12 @@ class DashboardService {
       diagnostics.push(`Live usage unavailable: ${toMessage(error)}`);
     }
 
+    const limitsResult = await loadUsageLimits();
+    usageLimits = limitsResult.limits;
+    if (!usageLimits && limitsResult.reason) {
+      diagnostics.push(`OpenCode usage limits unavailable: ${limitsResult.reason}`);
+    }
+
     this.snapshot = {
       reason,
       historyWindow: config.historyWindow,
@@ -158,15 +198,15 @@ class DashboardService {
       history,
       monthlyHistory,
       rollingFiveHourHistory,
+      weeklyHistory,
       estimatedSevenHour,
+      usageLimits,
       live,
       diagnostics: diagnostics.concat(live.diagnostics || []),
       refreshedAt: Date.now(),
     };
 
-    for (const listener of this.listeners) {
-      listener(this.snapshot);
-    }
+    this.notifyListeners();
   }
 }
 
