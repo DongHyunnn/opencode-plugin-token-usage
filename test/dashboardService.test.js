@@ -294,3 +294,20 @@ testIfLinux("refresh translates Windows-style configured paths before loading hi
     }
   }
 });
+
+test("refresh exposes a refreshing flag and notifies listeners when it starts and ends", async () => {
+  const seen = [];
+  const { DashboardService } = loadDashboardService({
+    loadHistoryImpl: async () => ({ window: { key: "24h" }, totalTokens: 1 }),
+    loadLiveUsageImpl: async () => ({ providers: [], diagnostics: [], refreshedAt: 1, state: {} }),
+  });
+
+  const service = new DashboardService({ subscriptions: [] });
+  assert.equal(service.refreshing, false);
+  service.onDidChange(() => seen.push(service.refreshing));
+  await service.refresh("manual");
+
+  assert.equal(seen[0], true, "first notification arrives while refreshing");
+  assert.equal(seen.at(-1), false, "last notification arrives after refreshing ends");
+  assert.equal(service.refreshing, false);
+});

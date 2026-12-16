@@ -25,6 +25,9 @@ class DashboardTreeProvider {
     const snapshot = this.service.getSnapshot();
     if (!element) {
       return [
+        // Show "Loading…" only before the first successful load; the periodic
+        // timer refresh re-polls silently over already-displayed data.
+        ...(this.service.refreshing && snapshot.refreshedAt === 0 ? [buildSection("Loading…", "loading-card")] : []),
         buildSection("Live Rate Limits", "rate-limit-card"),
         buildSection("Live Billing", "billing-card"),
         buildSection("Monthly Billing", "monthly-billing-card"),

@@ -14,6 +14,7 @@ class DashboardService {
     this.context = context;
     this.listeners = new Set();
     this.disposables = [];
+    this.refreshing = false;
     this.liveState = {};
     this.snapshot = {
       historyWindow: "24h",
@@ -97,6 +98,24 @@ class DashboardService {
   }
 
   async refresh(reason = "manual") {
+    // Exposed so the tree can show a "Loading…" row while a refresh runs.
+    this.refreshing = true;
+    this.notifyListeners();
+    try {
+      return await this.refreshNow(reason);
+    } finally {
+      this.refreshing = false;
+      this.notifyListeners();
+    }
+  }
+
+  notifyListeners() {
+    for (const listener of this.listeners) {
+      listener(this.snapshot);
+    }
+  }
+
+  async refreshNow(reason = "manual") {
     const config = this.getConfiguration();
     const diagnostics = [];
     let history = null;
@@ -164,9 +183,7 @@ class DashboardService {
       refreshedAt: Date.now(),
     };
 
-    for (const listener of this.listeners) {
-      listener(this.snapshot);
-    }
+    this.notifyListeners();
   }
 }
 
